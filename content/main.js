@@ -149,6 +149,7 @@
     account: null,
     position: null,
     trades: [],
+    tokenPnl: null,
     settings: structuredClone(DEFAULTS),
     buyProfile: "P1",
     sellProfile: "P1",
@@ -390,25 +391,30 @@
     $("sBal").textContent = fmtUsd(balUsd());
     $("sPos").textContent = hasPosition() ? fmtUsd(valueUsd) : "—";
 
-    const pnlEl = $("sPnl");
-    const pctEl = $("sPct");
-    if (
-      hasPosition() &&
-      state.quote?.priceUsd > 0 &&
-      state.position.avgPriceUsd > 0
-    ) {
+    // 利润 = token_pnl 累计已实现 + 当前持仓未实现（不依赖扫 trades）
+    const realizedHist = Number(state.tokenPnl?.realizedPnlUsd || 0);
+    let unrealized = 0;
+    let pct = null;
+    if (hasPosition() && state.quote?.priceUsd > 0 && state.position.avgPriceUsd > 0) {
       const avg = state.position.avgPriceUsd;
       const px = state.quote.priceUsd;
-      const unrealized = state.position.amount * (px - avg);
-      const pnl = unrealized + (state.position.realizedPnlUsd || 0);
-      const pct = ((px - avg) / avg) * 100;
+      unrealized = state.position.amount * (px - avg);
+      pct = ((px - avg) / avg) * 100;
+    }
+    const pnl = realizedHist + unrealized;
+    const pnlEl = $("sPnl");
+    const pctEl = $("sPct");
+    if (realizedHist !== 0 || hasPosition()) {
       pnlEl.textContent = `${pnl >= 0 ? "+" : "-"}${fmtUsd(Math.abs(pnl))}`;
       pnlEl.className = "v " + (pnl > 0 ? "up" : pnl < 0 ? "down" : "");
-      pctEl.textContent = fmtPct(pct);
-      pctEl.className = "v " + (pct > 0 ? "up" : pct < 0 ? "down" : "");
     } else {
       pnlEl.textContent = "—";
       pnlEl.className = "v";
+    }
+    if (pct != null) {
+      pctEl.textContent = fmtPct(pct);
+      pctEl.className = "v " + (pct > 0 ? "up" : pct < 0 ? "down" : "");
+    } else {
       pctEl.textContent = "—";
       pctEl.className = "v";
     }
@@ -426,6 +432,7 @@
       state.account = res.account;
       state.position = res.position || null;
       state.trades = res.trades || [];
+      state.tokenPnl = res.tokenPnl || null;
       state.settings = { ...DEFAULTS, ...(res.settings || {}) };
       if (!state.settings.presets) state.settings.presets = DEFAULTS.presets;
       state.buyProfile = state.settings.buyProfile || "P1";
@@ -448,6 +455,7 @@
       state.quote = null;
       state.position = null;
       state.trades = [];
+      state.tokenPnl = null;
     }
     if (
       next.kind === "token" &&
