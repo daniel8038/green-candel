@@ -344,34 +344,45 @@
     return `${sign}${v.toFixed(2)}%`;
   }
 
+  let buyAmountsKey = "";
+  let sellPercentsKey = "";
+
   function paintButtons() {
     const canTrade = state.ctx?.tradeable && fresh() && !state.busy;
     const canBuy = canTrade && !hasPosition();
     const canSell = canTrade && hasPosition();
     const raw = buyCfg().amounts;
     const amounts = Array.isArray(raw) ? raw : DEFAULTS.presets.buy.P1.amounts;
-    $("buys").innerHTML = amounts
-      .map(
-        (n) =>
-          `<button type="button" data-amt="${n}" ${canBuy ? "" : "disabled"}>$${n}</button>`,
-      )
-      .join("");
-    $("buys")
-      .querySelectorAll("button")
-      .forEach((b) => {
-        b.onclick = () => quickBuy(Number(b.dataset.amt));
-      });
-    $("sells").innerHTML = sellCfg()
-      .percents.map(
-        (n) =>
-          `<button type="button" data-pct="${n}" ${canSell ? "" : "disabled"}>${n}%</button>`,
-      )
-      .join("");
-    $("sells")
-      .querySelectorAll("button")
-      .forEach((b) => {
-        b.onclick = () => quickSell(Number(b.dataset.pct));
-      });
+    const percents = sellCfg().percents;
+    const nextBuyKey = amounts.join(",");
+    const nextSellKey = percents.join(",");
+
+    // 行情频繁 render 时不要拆掉按钮节点，否则点击会点空
+    const buys = $("buys");
+    if (buyAmountsKey !== nextBuyKey || buys.childElementCount !== amounts.length) {
+      buyAmountsKey = nextBuyKey;
+      buys.innerHTML = amounts
+        .map((n) => `<button type="button" data-amt="${n}">$${n}</button>`)
+        .join("");
+    }
+    buys.querySelectorAll("button").forEach((b) => {
+      b.disabled = !canBuy;
+    });
+
+    const sells = $("sells");
+    if (
+      sellPercentsKey !== nextSellKey ||
+      sells.childElementCount !== percents.length
+    ) {
+      sellPercentsKey = nextSellKey;
+      sells.innerHTML = percents
+        .map((n) => `<button type="button" data-pct="${n}">${n}%</button>`)
+        .join("");
+    }
+    sells.querySelectorAll("button").forEach((b) => {
+      b.disabled = !canSell;
+    });
+
     $("buyGas").innerHTML = `Gas <b>${buyCfg().gas}</b>`;
     $("buyTip").innerHTML = `小费 <b>${buyCfg().bribe}</b>`;
     $("sellGas").innerHTML = `Gas <b>${sellCfg().gas}</b>`;
@@ -382,6 +393,16 @@
           ? state.buyProfile === btn.dataset.p
           : state.sellProfile === btn.dataset.p;
       btn.classList.toggle("on", on);
+    });
+  }
+
+  let renderScheduled = false;
+  function scheduleRender() {
+    if (renderScheduled) return;
+    renderScheduled = true;
+    requestAnimationFrame(() => {
+      renderScheduled = false;
+      render();
     });
   }
 
@@ -665,6 +686,20 @@
     }
   };
 
+  // 委托点击：行情刷新只改 disabled，不拆按钮，避免点空
+  $("buys").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-amt]");
+    if (!btn || btn.disabled || !$("buys").contains(btn)) return;
+    e.preventDefault();
+    quickBuy(Number(btn.dataset.amt));
+  });
+  $("sells").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-pct]");
+    if (!btn || btn.disabled || !$("sells").contains(btn)) return;
+    e.preventDefault();
+    quickSell(Number(btn.dataset.pct));
+  });
+
   host.querySelectorAll(".p").forEach((btn) => {
     btn.onclick = async () => {
       if (btn.dataset.side === "buy") state.buyProfile = btn.dataset.p;
@@ -763,12 +798,12 @@
     if (!same) return;
     state.quote = q;
     state.hookOk = true;
-    render();
+    scheduleRender();
   });
   window.addEventListener("gmgn-paper-hook", (ev) => {
     state.hookOk = !!ev.detail?.ok;
     state.hookAt = ev.detail?.at || Date.now();
-    render();
+    scheduleRender();
   });
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
@@ -837,7 +872,7 @@
         : "";
     const now = next.kind === "token" ? `${next.chain}:${next.address}` : "";
     if (prev !== now) applyRoute();
-    else if (state.open) render();
+    else if (state.open) scheduleRender();
   }, 1000);
 
   state.ctx = readCtx();

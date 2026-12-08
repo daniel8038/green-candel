@@ -95,7 +95,7 @@ function assert(cond, msg) {
   }
   assert(threw, "assertFresh >8s rejects");
   assert(QUOTE_FRESH_MS === 3000 && QUOTE_MAX_AGE_MS === 8000, "PRD timing constants");
-  assert(TOTAL_FEE_BPS === 500, "5% fee bps");
+  assert(TOTAL_FEE_BPS === 0, "no trading fee");
 }
 
 if (failed) {
