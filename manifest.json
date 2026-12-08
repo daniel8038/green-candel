@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "GMGN 练习盘",
-  "version": "2.1.3",
+  "version": "2.1.4",
   "description": "GMGN 页内 U 本位练习盘。统一 USD 余额，价格来自 GMGN，支持 SOL / BSC。",
   "permissions": ["storage", "tabs", "activeTab", "scripting"],
   "host_permissions": ["https://gmgn.ai/*", "https://www.gmgn.ai/*"],

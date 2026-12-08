@@ -189,7 +189,9 @@
         invalid_price_usd: "缺少美元价",
         trade_in_flight: "上一笔还在处理",
         already_in_position: "已有持仓，请先卖出",
-      }[code] || code || "失败"
+      }[code] ||
+      code ||
+      "失败"
     );
   }
 
@@ -202,19 +204,50 @@
     return v.toPrecision(3);
   }
 
+  const SUB_DIGITS = "₀₁₂₃₄₅₆₇₈₉";
+  function toSub(n) {
+    return String(n)
+      .split("")
+      .map((d) => SUB_DIGITS[d] || d)
+      .join("");
+  }
+
+  /** GMGN 风格：$0.0₄259，不用科学计数法 */
   function fmtUsd(n) {
     const v = Number(n);
     if (!Number.isFinite(v)) return "—";
-    if (v >= 1) return "$" + v.toFixed(4);
-    if (v >= 0.0001) return "$" + v.toFixed(6);
-    return "$" + v.toExponential(2);
+    if (v === 0) return "$0";
+    const sign = v < 0 ? "-" : "";
+    const abs = Math.abs(v);
+    if (abs >= 1)
+      return `${sign}$${abs >= 1000 ? abs.toFixed(2) : abs.toFixed(4)}`;
+
+    // 固定小数展开，数前导 0
+    let plain = abs.toFixed(18).replace(/0+$/, "");
+    if (!plain.includes(".")) plain += ".";
+    const m = plain.match(/^0\.(0*)([1-9]\d*)/);
+    if (m) {
+      const zeros = m[1].length;
+      const sig = m[2].slice(0, 4);
+      if (zeros >= 3) return `${sign}$0.0${toSub(zeros)}${sig}`;
+    }
+    if (abs >= 0.01) return `${sign}$${abs.toFixed(4)}`;
+    if (abs >= 0.0001) return `${sign}$${abs.toFixed(6)}`;
+    // 仍很小但 zeros < 3 的兜底：继续下标
+    if (m) {
+      const zeros = m[1].length;
+      const sig = m[2].slice(0, 4);
+      return `${sign}$0.0${toSub(Math.max(zeros, 1))}${sig}`;
+    }
+    return `${sign}$${abs}`;
   }
 
   function readCtx() {
     const parts = location.pathname.split("/").filter(Boolean);
     const i = parts.indexOf("token");
     if (i < 1 || !parts[i + 1]) return { kind: "other" };
-    const chain = ALIAS[parts[i - 1].toLowerCase()] || parts[i - 1].toLowerCase();
+    const chain =
+      ALIAS[parts[i - 1].toLowerCase()] || parts[i - 1].toLowerCase();
     return {
       kind: "token",
       chain,
@@ -228,10 +261,14 @@
   }
 
   function buyCfg() {
-    return state.settings.presets.buy[state.buyProfile] || DEFAULTS.presets.buy.P1;
+    return (
+      state.settings.presets.buy[state.buyProfile] || DEFAULTS.presets.buy.P1
+    );
   }
   function sellCfg() {
-    return state.settings.presets.sell[state.sellProfile] || DEFAULTS.presets.sell.P1;
+    return (
+      state.settings.presets.sell[state.sellProfile] || DEFAULTS.presets.sell.P1
+    );
   }
 
   const QUOTE_FRESH_MS = 3000;
@@ -243,7 +280,11 @@
   }
 
   function fresh() {
-    return !!(state.quote && state.quote.priceUsd > 0 && quoteAge() <= QUOTE_MAX_AGE_MS);
+    return !!(
+      state.quote &&
+      state.quote.priceUsd > 0 &&
+      quoteAge() <= QUOTE_MAX_AGE_MS
+    );
   }
 
   function setOpen(open) {
@@ -271,17 +312,27 @@
     const raw = buyCfg().amounts;
     const amounts = Array.isArray(raw) ? raw : DEFAULTS.presets.buy.P1.amounts;
     $("buys").innerHTML = amounts
-      .map((n) => `<button type="button" data-amt="${n}" ${canBuy ? "" : "disabled"}>$${n}</button>`)
+      .map(
+        (n) =>
+          `<button type="button" data-amt="${n}" ${canBuy ? "" : "disabled"}>$${n}</button>`,
+      )
       .join("");
-    $("buys").querySelectorAll("button").forEach((b) => {
-      b.onclick = () => quickBuy(Number(b.dataset.amt));
-    });
+    $("buys")
+      .querySelectorAll("button")
+      .forEach((b) => {
+        b.onclick = () => quickBuy(Number(b.dataset.amt));
+      });
     $("sells").innerHTML = sellCfg()
-      .percents.map((n) => `<button type="button" data-pct="${n}" ${canSell ? "" : "disabled"}>${n}%</button>`)
+      .percents.map(
+        (n) =>
+          `<button type="button" data-pct="${n}" ${canSell ? "" : "disabled"}>${n}%</button>`,
+      )
       .join("");
-    $("sells").querySelectorAll("button").forEach((b) => {
-      b.onclick = () => quickSell(Number(b.dataset.pct));
-    });
+    $("sells")
+      .querySelectorAll("button")
+      .forEach((b) => {
+        b.onclick = () => quickSell(Number(b.dataset.pct));
+      });
     $("buySlip").innerHTML = `滑点 <b>${buyCfg().slippagePct}%</b>`;
     $("buyGas").innerHTML = `Gas <b>${buyCfg().gas}</b>`;
     $("buyTip").innerHTML = `小费 <b>${buyCfg().bribe}</b>`;
@@ -289,24 +340,37 @@
     $("sellGas").innerHTML = `Gas <b>${sellCfg().gas}</b>`;
     $("sellTip").innerHTML = `小费 <b>${sellCfg().bribe}</b>`;
     host.querySelectorAll(".p").forEach((btn) => {
-      const on = btn.dataset.side === "buy" ? state.buyProfile === btn.dataset.p : state.sellProfile === btn.dataset.p;
+      const on =
+        btn.dataset.side === "buy"
+          ? state.buyProfile === btn.dataset.p
+          : state.sellProfile === btn.dataset.p;
       btn.classList.toggle("on", on);
     });
   }
 
   function render() {
-    const chain = state.ctx?.kind === "token" ? state.ctx.chain.toUpperCase() : "";
+    const chain =
+      state.ctx?.kind === "token" ? state.ctx.chain.toUpperCase() : "";
 
     $("bal").textContent = fmtUsd(balUsd());
     const qty = state.position?.amount || 0;
     const valueUsd = state.quote?.priceUsd ? qty * state.quote.priceUsd : 0;
-    $("pos").textContent = hasPosition() ? `${fmt(qty)} / ${fmtUsd(valueUsd)}` : "无持仓";
+    $("pos").textContent = hasPosition()
+      ? `${fmt(qty)} / ${fmtUsd(valueUsd)}`
+      : "无持仓";
 
     $("costPx").textContent =
-      hasPosition() && state.position.avgPriceUsd > 0 ? fmtUsd(state.position.avgPriceUsd) : "—";
-    // 没持仓不显示卖出价
-    $("sellPx").textContent =
-      hasPosition() && state.quote?.priceUsd > 0 ? fmtUsd(state.quote.priceUsd) : "—";
+      hasPosition() && state.position.avgPriceUsd > 0
+        ? fmtUsd(state.position.avgPriceUsd)
+        : "—";
+    // 卖出价 = 本币最近一笔真实卖出成交价；没卖过不显示
+    const tokenKey =
+      state.ctx?.kind === "token" ? `${state.ctx.chain}:${state.ctx.address}` : "";
+    const lastSell = (state.trades || []).find(
+      (t) => t.side === "sell" && t.tokenKey === tokenKey,
+    );
+    const sellMark = lastSell?.priceUsd || lastSell?.execPriceUsd;
+    $("sellPx").textContent = sellMark > 0 ? fmtUsd(sellMark) : "—";
 
     const note = $("note");
     if (state.ctx?.kind === "token" && !state.ctx.tradeable) {
@@ -328,7 +392,11 @@
 
     const pnlEl = $("sPnl");
     const pctEl = $("sPct");
-    if (hasPosition() && state.quote?.priceUsd > 0 && state.position.avgPriceUsd > 0) {
+    if (
+      hasPosition() &&
+      state.quote?.priceUsd > 0 &&
+      state.position.avgPriceUsd > 0
+    ) {
       const avg = state.position.avgPriceUsd;
       const px = state.quote.priceUsd;
       const unrealized = state.position.amount * (px - avg);
@@ -350,7 +418,10 @@
   async function refreshBook() {
     const ctx = state.ctx?.kind === "token" ? state.ctx : null;
     try {
-      const res = await api("GET_SNAPSHOT", { chain: ctx?.chain, address: ctx?.address });
+      const res = await api("GET_SNAPSHOT", {
+        chain: ctx?.chain,
+        address: ctx?.address,
+      });
       if (!res?.ok) throw new Error(res?.error || "snapshot_failed");
       state.account = res.account;
       state.position = res.position || null;
@@ -367,7 +438,10 @@
 
   function applyRoute() {
     const next = readCtx();
-    const prev = state.ctx?.kind === "token" ? `${state.ctx.chain}:${state.ctx.address}` : "";
+    const prev =
+      state.ctx?.kind === "token"
+        ? `${state.ctx.chain}:${state.ctx.address}`
+        : "";
     const now = next.kind === "token" ? `${next.chain}:${next.address}` : "";
     state.ctx = next;
     if (prev !== now) {
@@ -375,7 +449,12 @@
       state.position = null;
       state.trades = [];
     }
-    if (next.kind === "token" && !state.closedByUser && state.settings.autoPopup !== false) setOpen(true);
+    if (
+      next.kind === "token" &&
+      !state.closedByUser &&
+      state.settings.autoPopup !== false
+    )
+      setOpen(true);
     render();
     refreshBook();
     if (window.gmgnPaperBridge) window.gmgnPaperBridge.requestRefresh();
@@ -397,7 +476,8 @@
 
   /** PRD: ≤3s 直接成交；3–8s 等新价；>8s 拒单 */
   async function waitFreshQuote() {
-    if (!state.quote || !(state.quote.priceUsd > 0)) throw new Error("stale_quote");
+    if (!state.quote || !(state.quote.priceUsd > 0))
+      throw new Error("stale_quote");
     let age = quoteAge();
     if (age > QUOTE_MAX_AGE_MS) throw new Error("stale_quote");
     if (age <= QUOTE_FRESH_MS) return state.quote;
@@ -407,7 +487,10 @@
     while (Date.now() < deadline) {
       await new Promise((r) => setTimeout(r, 200));
       if (!state.quote || !(state.quote.priceUsd > 0)) continue;
-      if (state.quote.quotedAt > seenAt && Date.now() - state.quote.quotedAt <= QUOTE_MAX_AGE_MS) {
+      if (
+        state.quote.quotedAt > seenAt &&
+        Date.now() - state.quote.quotedAt <= QUOTE_MAX_AGE_MS
+      ) {
         return state.quote;
       }
       if (quoteAge() > QUOTE_MAX_AGE_MS) throw new Error("stale_quote");
@@ -483,7 +566,11 @@
     if (!Number.isFinite(val) || val < 0) return toast("无效数值", true);
     cfg[field] = val;
     const res = await api("SAVE_SETTINGS", {
-      patch: { presets: state.settings.presets, buyProfile: state.buyProfile, sellProfile: state.sellProfile },
+      patch: {
+        presets: state.settings.presets,
+        buyProfile: state.buyProfile,
+        sellProfile: state.sellProfile,
+      },
     });
     if (res?.ok) state.settings = { ...DEFAULTS, ...res.settings };
     render();
@@ -559,8 +646,16 @@
   });
   window.addEventListener("mousemove", (e) => {
     if (!drag) return;
-    host.style.setProperty("left", Math.max(8, e.clientX - drag.x) + "px", "important");
-    host.style.setProperty("top", Math.max(8, e.clientY - drag.y) + "px", "important");
+    host.style.setProperty(
+      "left",
+      Math.max(8, e.clientX - drag.x) + "px",
+      "important",
+    );
+    host.style.setProperty(
+      "top",
+      Math.max(8, e.clientY - drag.y) + "px",
+      "important",
+    );
   });
   window.addEventListener("mouseup", () => {
     drag = null;
@@ -568,9 +663,12 @@
 
   window.addEventListener("gmgn-paper-quote", (ev) => {
     const q = ev.detail;
-    if (!q || state.ctx?.kind !== "token" || q.chain !== state.ctx.chain) return;
+    if (!q || state.ctx?.kind !== "token" || q.chain !== state.ctx.chain)
+      return;
     const addr = state.ctx.address;
-    const same = addr.startsWith("0x") ? String(q.address).toLowerCase() === addr.toLowerCase() : q.address === addr;
+    const same = addr.startsWith("0x")
+      ? String(q.address).toLowerCase() === addr.toLowerCase()
+      : q.address === addr;
     if (!same) return;
     state.quote = q;
     state.hookOk = true;
@@ -617,7 +715,10 @@
 
   setInterval(() => {
     const next = readCtx();
-    const prev = state.ctx?.kind === "token" ? `${state.ctx.chain}:${state.ctx.address}` : "";
+    const prev =
+      state.ctx?.kind === "token"
+        ? `${state.ctx.chain}:${state.ctx.address}`
+        : "";
     const now = next.kind === "token" ? `${next.chain}:${next.address}` : "";
     if (prev !== now) applyRoute();
     else if (state.open) render();
