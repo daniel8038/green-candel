@@ -7,9 +7,13 @@
   const CSS = `
 #${HOST_ID}{position:fixed!important;top:100px!important;right:12px!important;width:400px!important;z-index:2147483647!important;display:block!important;box-sizing:border-box!important;background:#10141a!important;color:#f5f7fb!important;border:1px solid #2f3b4a!important;border-radius:12px!important;box-shadow:0 18px 48px rgba(0,0,0,.55)!important;font:12px/1.35 "Segoe UI","PingFang SC",sans-serif!important;overflow:auto!important;max-height:calc(100vh - 110px)!important;pointer-events:auto!important}
 #${HOST_ID} *{box-sizing:border-box!important}
+#${HOST_ID}.away{display:none!important}
 #${HOST_ID}.off{width:48px!important;height:48px!important;border-radius:50%!important;overflow:hidden!important;padding:0!important}
-#${HOST_ID} .bar{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;padding:6px 8px!important;border-bottom:1px solid #243041!important;cursor:move!important;min-height:36px!important}
-#${HOST_ID} .icon{width:26px!important;height:26px!important;border-radius:7px!important;border:1px solid #2f3b4a!important;background:#18202a!important;color:#f5f7fb!important;cursor:pointer!important}
+#${HOST_ID} .bar{display:flex!important;align-items:center!important;gap:4px!important;padding:4px 6px!important;border-bottom:1px solid #243041!important;min-height:0!important;user-select:none!important;touch-action:none!important}
+#${HOST_ID} .grip{flex:1!important;cursor:grab!important;color:#8b98a8!important;font-size:11px!important;line-height:1!important;display:inline-flex!important;align-items:center!important;gap:4px!important;padding:2px 0!important}
+#${HOST_ID} .grip:active{cursor:grabbing!important}
+#${HOST_ID} .grip svg{width:12px!important;height:12px!important;color:#3dd68c!important;flex:none!important;display:block!important}
+#${HOST_ID} .icon{width:22px!important;height:22px!important;border-radius:6px!important;border:1px solid #2f3b4a!important;background:#18202a!important;color:#f5f7fb!important;cursor:pointer!important;flex:none!important;font-size:12px!important;line-height:1!important;padding:0!important}
 #${HOST_ID} .meta{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;margin-bottom:8px!important}
 #${HOST_ID} .meta .cell{background:#0e1319!important;border:1px solid #2a3340!important;border-radius:8px!important;padding:6px 8px!important}
 #${HOST_ID} .meta .k{color:#8b98a8!important;font-size:10px!important}
@@ -43,8 +47,9 @@
 #${HOST_ID} .toast{margin:0 10px 10px!important;background:#1c2633!important;border-radius:8px!important;padding:8px!important}
 #${HOST_ID} .toast.bad{color:#ffb4b8!important}
 #${HOST_ID} .toast.ok{color:#b6f3d4!important}
-#${HOST_ID} .fab{width:48px!important;height:48px!important;border:0!important;padding:0!important;background:#10141a!important;color:#3dd68c!important;cursor:pointer!important;display:flex!important;align-items:center!important;justify-content:center!important}
-#${HOST_ID} .fab svg{display:block!important;width:22px!important;height:22px!important}
+#${HOST_ID} .fab{width:48px!important;height:48px!important;border:0!important;padding:0!important;background:#10141a!important;color:#3dd68c!important;cursor:grab!important;align-items:center!important;justify-content:center!important;touch-action:none!important;user-select:none!important}
+#${HOST_ID} .fab:active{cursor:grabbing!important}
+#${HOST_ID} .fab svg{display:block!important;width:22px!important;height:22px!important;pointer-events:none!important}
 `;
 
   const DEFAULTS = {
@@ -90,6 +95,13 @@
       </button>
       <div id="panel">
         <div class="bar" id="drag">
+          <div class="grip" id="grip" title="拖动">
+            拖动
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="11" y="2" width="2" height="20" rx="1" fill="currentColor"/>
+              <rect x="8" y="6" width="8" height="11" rx="1" fill="currentColor"/>
+            </svg>
+          </div>
           <button class="icon" id="btnSet" type="button" title="打开扩展配置">⚙</button>
           <button class="icon" id="btnHide" type="button">✕</button>
         </div>
@@ -294,11 +306,33 @@
     );
   }
 
+  function onTokenPage() {
+    return state.ctx?.kind === "token";
+  }
+
+  /** 仅代币详情页显示；收起时只剩绿蜡烛，非代币页整壳隐藏 */
   function setOpen(open) {
-    state.open = open;
-    host.classList.toggle("off", !open);
-    $("panel").style.display = open ? "block" : "none";
-    $("fab").style.display = open ? "none" : "flex";
+    if (!onTokenPage()) {
+      state.open = false;
+      host.classList.add("away");
+      host.classList.remove("off");
+      $("panel").style.setProperty("display", "none", "important");
+      $("fab").style.setProperty("display", "none", "important");
+      return;
+    }
+    host.classList.remove("away");
+    state.open = !!open;
+    host.classList.toggle("off", !state.open);
+    $("panel").style.setProperty(
+      "display",
+      state.open ? "block" : "none",
+      "important",
+    );
+    $("fab").style.setProperty(
+      "display",
+      state.open ? "none" : "flex",
+      "important",
+    );
   }
 
   function hasPosition() {
@@ -372,7 +406,9 @@
         : "—";
     // 卖出价 = 本币最近一笔真实卖出成交价；没卖过不显示
     const tokenKey =
-      state.ctx?.kind === "token" ? `${state.ctx.chain}:${state.ctx.address}` : "";
+      state.ctx?.kind === "token"
+        ? `${state.ctx.chain}:${state.ctx.address}`
+        : "";
     const lastSell = (state.trades || []).find(
       (t) => t.side === "sell" && t.tokenKey === tokenKey,
     );
@@ -401,7 +437,11 @@
     const realizedHist = Number(state.tokenPnl?.realizedPnlUsd || 0);
     let unrealized = 0;
     let pct = null;
-    if (hasPosition() && state.quote?.priceUsd > 0 && state.position.avgPriceUsd > 0) {
+    if (
+      hasPosition() &&
+      state.quote?.priceUsd > 0 &&
+      state.position.avgPriceUsd > 0
+    ) {
       const avg = state.position.avgPriceUsd;
       const px = state.quote.priceUsd;
       unrealized = state.position.amount * (px - avg);
@@ -450,6 +490,7 @@
   }
 
   function applyRoute() {
+    if (drag) return;
     const next = readCtx();
     const prev =
       state.ctx?.kind === "token"
@@ -463,12 +504,13 @@
       state.trades = [];
       state.tokenPnl = null;
     }
-    if (
-      next.kind === "token" &&
-      !state.closedByUser &&
-      state.settings.autoPopup !== false
-    )
+    if (next.kind !== "token") {
+      setOpen(false);
+      return;
+    }
+    if (!state.closedByUser && state.settings.autoPopup !== false)
       setOpen(true);
+    else setOpen(false);
     render();
     refreshBook();
     if (window.gmgnPaperBridge) window.gmgnPaperBridge.requestRefresh();
@@ -594,11 +636,6 @@
     state.closedByUser = true;
     setOpen(false);
   };
-  $("fab").onclick = () => {
-    state.closedByUser = false;
-    setOpen(true);
-    applyRoute();
-  };
   $("btnSet").onclick = () => {
     chrome.runtime.sendMessage({ type: "OPEN_OPTIONS" }).catch(() => {
       chrome.runtime.openOptionsPage?.();
@@ -649,31 +686,80 @@
     };
   });
 
+  /** @type {{x:number,y:number,pointerId:number,moved:boolean,fromFab:boolean}|null} */
   let drag = null;
-  $("drag").addEventListener("mousedown", (e) => {
-    if (e.target.closest("button")) return;
-    const rect = host.getBoundingClientRect();
-    drag = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+
+  function placeHost(clientX, clientY, offsetX, offsetY) {
+    const maxX = Math.max(8, window.innerWidth - host.offsetWidth - 8);
+    const maxY = Math.max(8, window.innerHeight - 48);
+    const left = Math.min(maxX, Math.max(8, clientX - offsetX));
+    const top = Math.min(maxY, Math.max(8, clientY - offsetY));
     host.style.setProperty("right", "auto", "important");
-    host.style.setProperty("left", rect.left + "px", "important");
-    host.style.setProperty("top", rect.top + "px", "important");
-  });
-  window.addEventListener("mousemove", (e) => {
-    if (!drag) return;
-    host.style.setProperty(
-      "left",
-      Math.max(8, e.clientX - drag.x) + "px",
-      "important",
-    );
-    host.style.setProperty(
-      "top",
-      Math.max(8, e.clientY - drag.y) + "px",
-      "important",
-    );
-  });
-  window.addEventListener("mouseup", () => {
+    host.style.setProperty("left", `${left}px`, "important");
+    host.style.setProperty("top", `${top}px`, "important");
+  }
+
+  function onDragPointerDown(e, fromFab) {
+    if (e.button != null && e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const rect = host.getBoundingClientRect();
+    drag = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+      pointerId: e.pointerId,
+      moved: false,
+      fromFab: !!fromFab,
+      sx: e.clientX,
+      sy: e.clientY,
+    };
+    placeHost(e.clientX, e.clientY, drag.x, drag.y);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function onDragPointerMove(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    if (
+      Math.abs(e.clientX - drag.sx) > 3 ||
+      Math.abs(e.clientY - drag.sy) > 3
+    ) {
+      drag.moved = true;
+    }
+    if (!drag.moved && drag.fromFab) return;
+    e.preventDefault();
+    placeHost(e.clientX, e.clientY, drag.x, drag.y);
+  }
+
+  function onDragPointerUp(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const wasFabTap = drag.fromFab && !drag.moved;
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
+    }
     drag = null;
-  });
+    if (wasFabTap) {
+      state.closedByUser = false;
+      setOpen(true);
+      applyRoute();
+    }
+  }
+
+  for (const [id, fromFab] of [
+    ["grip", false],
+    ["fab", true],
+  ]) {
+    const el = $(id);
+    el.addEventListener("pointerdown", (e) => onDragPointerDown(e, fromFab));
+    el.addEventListener("pointermove", onDragPointerMove);
+    el.addEventListener("pointerup", onDragPointerUp);
+    el.addEventListener("pointercancel", onDragPointerUp);
+  }
 
   window.addEventListener("gmgn-paper-quote", (ev) => {
     const q = ev.detail;
@@ -696,6 +782,12 @@
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg?.type === "PANEL_SHOW") {
+      state.ctx = readCtx();
+      if (!onTokenPage()) {
+        setOpen(false);
+        sendResponse({ ok: false, error: "not_token_page" });
+        return true;
+      }
       state.closedByUser = false;
       setOpen(true);
       applyRoute();
@@ -703,6 +795,12 @@
       return true;
     }
     if (msg?.type === "PANEL_TOGGLE") {
+      state.ctx = readCtx();
+      if (!onTokenPage()) {
+        setOpen(false);
+        sendResponse({ ok: false, error: "not_token_page" });
+        return true;
+      }
       state.closedByUser = state.open;
       setOpen(!state.open);
       if (state.open) applyRoute();
@@ -738,7 +836,7 @@
     else if (state.open) render();
   }, 1000);
 
-  setOpen(true);
-  render();
+  state.ctx = readCtx();
+  setOpen(false);
   applyRoute();
 })();
