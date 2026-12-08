@@ -1,0 +1,14 @@
+# docs
+docs/
+docs/**
+
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# deps / build
+node_modules/
+dist/
+*.log

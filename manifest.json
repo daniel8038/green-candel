@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "GMGN 练习盘",
+  "version": "2.1.1",
+  "description": "GMGN 页内 U 本位练习盘。统一 USD 余额，价格来自 GMGN，支持 SOL / BSC。",
+  "permissions": ["storage", "tabs", "activeTab", "scripting"],
+  "host_permissions": ["https://gmgn.ai/*", "https://www.gmgn.ai/*"],
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "显示练习盘",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_ui": {
+    "page": "options/options.html",
+    "open_in_tab": true
+  },
+  "commands": {
+    "open-paper-trade": {
+      "suggested_key": { "default": "Alt+Shift+G", "mac": "Alt+Shift+G" },
+      "description": "显示或收起练习盘"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://gmgn.ai/*", "https://www.gmgn.ai/*"],
+      "js": ["content/inject-main.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://gmgn.ai/*", "https://www.gmgn.ai/*"],
+      "js": ["content/bridge.js", "content/main.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

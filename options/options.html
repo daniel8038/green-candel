@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>GMGN 练习盘 · 配置</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #10141a;
+        --card: #171d26;
+        --line: #2f3b4a;
+        --text: #f5f7fb;
+        --muted: #9aa6b5;
+        --green: #3dd68c;
+        --blue: #3b82f6;
+        --danger: #ff8b92;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(1200px 600px at 10% -10%, #1a2736, var(--bg));
+        color: var(--text);
+        font: 14px/1.45 "Segoe UI", "PingFang SC", sans-serif;
+      }
+      main {
+        width: min(420px, calc(100% - 32px));
+        margin: 40px auto;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px;
+      }
+      h1 {
+        margin: 0 0 16px;
+        font-size: 18px;
+        color: var(--green);
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: 12px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      input[type="number"] {
+        width: 100%;
+        background: #0e1319;
+        border: 1px solid var(--line);
+        color: var(--text);
+        border-radius: 8px;
+        padding: 10px;
+        font: inherit;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 8px 0 16px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .btns {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      button {
+        border: 0;
+        border-radius: 8px;
+        padding: 10px;
+        cursor: pointer;
+        font-weight: 700;
+        background: var(--blue);
+        color: #fff;
+      }
+      button.alt {
+        background: #1c2633;
+        color: var(--text);
+        border: 1px solid var(--line);
+      }
+      button.danger {
+        grid-column: 1 / -1;
+        background: transparent;
+        color: var(--danger);
+        border: 1px solid rgba(255, 93, 103, 0.45);
+      }
+      .msg {
+        margin-top: 12px;
+        min-height: 1.2em;
+        font-size: 12px;
+        color: var(--green);
+      }
+      .msg.bad {
+        color: var(--danger);
+      }
+      .hint {
+        margin-top: 16px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>练习资金（U 本位）</h1>
+      <label>重置后的 USD <input id="initUsd" type="number" step="any" min="0" /></label>
+      <label>当前 USD 余额 <input id="setUsd" type="number" step="any" min="0" /></label>
+      <label class="row"><input id="auto" type="checkbox" /> 进入代币页自动展开</label>
+      <div class="btns">
+        <button class="alt" id="exp" type="button">导出</button>
+        <button class="alt" id="imp" type="button">导入</button>
+        <button id="save" type="button">保存</button>
+        <button class="alt" id="reload" type="button">刷新</button>
+        <button class="danger" id="reset" type="button">重置账户</button>
+      </div>
+      <input id="file" type="file" accept="application/json,.json" hidden />
+      <div class="msg" id="msg"></div>
+      <p class="hint">SOL / BSC 共用同一 USD 余额。右键扩展图标 →「选项」打开本页。</p>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
