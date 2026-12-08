@@ -24,7 +24,11 @@ async function load() {
   msg("");
 }
 
-$("reload").onclick = () => load();
+$("reload").onclick = async () => {
+  await load();
+  await api("BOOK_REFRESH");
+  msg("已刷新");
+};
 
 $("save").onclick = async () => {
   const initialUsd = Number($("initUsd").value);

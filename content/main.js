@@ -59,14 +59,14 @@
     initialUsd: 500,
     presets: {
       buy: {
-        P1: { amounts: [25, 50, 75, 100], slippagePct: 25, gas: 0, bribe: 0 },
-        P2: { amounts: [25, 50, 75, 100], slippagePct: 15, gas: 0, bribe: 0 },
-        P3: { amounts: [25, 50, 75, 100], slippagePct: 35, gas: 0, bribe: 0 },
+        P1: { amounts: [25, 50, 75, 100], gas: 0, bribe: 0 },
+        P2: { amounts: [25, 50, 75, 100], gas: 0, bribe: 0 },
+        P3: { amounts: [25, 50, 75, 100], gas: 0, bribe: 0 },
       },
       sell: {
-        P1: { percents: [25, 50, 75, 100], slippagePct: 20, gas: 0, bribe: 0 },
-        P2: { percents: [10, 25, 50, 100], slippagePct: 15, gas: 0, bribe: 0 },
-        P3: { percents: [25, 50, 75, 100], slippagePct: 30, gas: 0, bribe: 0 },
+        P1: { percents: [25, 50, 75, 100], gas: 0, bribe: 0 },
+        P2: { percents: [10, 25, 50, 100], gas: 0, bribe: 0 },
+        P3: { percents: [25, 50, 75, 100], gas: 0, bribe: 0 },
       },
     },
   };
@@ -122,7 +122,6 @@
             </div>
             <div class="grid b" id="buys"></div>
             <div class="cfg">
-              <button type="button" id="buySlip">滑点 <b>25%</b></button>
               <button type="button" id="buyGas">Gas <b>0</b></button>
               <button type="button" id="buyTip">小费 <b>0</b></button>
             </div>
@@ -138,7 +137,6 @@
             </div>
             <div class="grid s" id="sells"></div>
             <div class="cfg">
-              <button type="button" id="sellSlip">滑点 <b>20%</b></button>
               <button type="button" id="sellGas">Gas <b>0</b></button>
               <button type="button" id="sellTip">小费 <b>0</b></button>
               <button class="link" id="be" type="button">回本</button>
@@ -374,10 +372,8 @@
       .forEach((b) => {
         b.onclick = () => quickSell(Number(b.dataset.pct));
       });
-    $("buySlip").innerHTML = `滑点 <b>${buyCfg().slippagePct}%</b>`;
     $("buyGas").innerHTML = `Gas <b>${buyCfg().gas}</b>`;
     $("buyTip").innerHTML = `小费 <b>${buyCfg().bribe}</b>`;
-    $("sellSlip").innerHTML = `滑点 <b>${sellCfg().slippagePct}%</b>`;
     $("sellGas").innerHTML = `Gas <b>${sellCfg().gas}</b>`;
     $("sellTip").innerHTML = `小费 <b>${sellCfg().bribe}</b>`;
     host.querySelectorAll(".p").forEach((btn) => {
@@ -565,7 +561,6 @@
       const res = await api("BUY", {
         params: orderParams({
           usdAmount: amount,
-          slippagePct: cfg.slippagePct,
           gas: cfg.gas,
           bribe: cfg.bribe,
           quotedAt: state.quote.quotedAt,
@@ -595,7 +590,6 @@
       const res = await api("SELL", {
         params: orderParams({
           tokenAmount: (state.position.amount * pct) / 100,
-          slippagePct: cfg.slippagePct,
           gas: cfg.gas,
           bribe: cfg.bribe,
           quotedAt: state.quote.quotedAt,
@@ -641,10 +635,8 @@
       chrome.runtime.openOptionsPage?.();
     });
   };
-  $("buySlip").onclick = () => editNum("buy", "slippagePct", "买入滑点 %");
   $("buyGas").onclick = () => editNum("buy", "gas", "买入 Gas");
   $("buyTip").onclick = () => editNum("buy", "bribe", "买入小费");
-  $("sellSlip").onclick = () => editNum("sell", "slippagePct", "卖出滑点 %");
   $("sellGas").onclick = () => editNum("sell", "gas", "卖出 Gas");
   $("sellTip").onclick = () => editNum("sell", "bribe", "卖出小费");
   $("be").onclick = async () => {
@@ -655,7 +647,6 @@
       const cfg = sellCfg();
       const res = await api("BREAKEVEN", {
         params: orderParams({
-          slippagePct: cfg.slippagePct,
           gas: cfg.gas,
           bribe: cfg.bribe,
           quotedAt: state.quote.quotedAt,
@@ -805,6 +796,19 @@
       setOpen(!state.open);
       if (state.open) applyRoute();
       sendResponse({ ok: true });
+      return true;
+    }
+    if (msg?.type === "BOOK_REFRESH") {
+      // 选项页重置/改余额后：清掉内存里的旧持仓，否则买入键会一直 disabled
+      state.busy = false;
+      state.position = null;
+      state.trades = [];
+      state.tokenPnl = null;
+      refreshBook()
+        .then(() => sendResponse({ ok: true }))
+        .catch((err) =>
+          sendResponse({ ok: false, error: String(err?.message || err) }),
+        );
       return true;
     }
     return false;

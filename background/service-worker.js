@@ -59,6 +59,19 @@ async function showPanel(tab) {
   await chrome.tabs.sendMessage(tab.id, { type: MSG.PANEL_SHOW }).catch(() => {});
 }
 
+async function notifyGmgnTabs(message) {
+  const tabs = await chrome.tabs.query({
+    url: ["https://gmgn.ai/*", "https://www.gmgn.ai/*"],
+  });
+  await Promise.all(
+    tabs.map((tab) =>
+      tab.id
+        ? chrome.tabs.sendMessage(tab.id, message).catch(() => {})
+        : Promise.resolve(),
+    ),
+  );
+}
+
 chrome.action.onClicked.addListener((tab) => {
   showPanel(tab);
 });
@@ -105,7 +118,9 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         return;
       }
       if (msg?.type === MSG.ADJUST_BALANCE) {
-        sendResponse({ ok: true, account: await adjustBalance(Number(msg.balance)) });
+        const account = await adjustBalance(Number(msg.balance));
+        await notifyGmgnTabs({ type: MSG.BOOK_REFRESH });
+        sendResponse({ ok: true, account });
         return;
       }
       if (msg?.type === MSG.LOAD_SETTINGS) {
@@ -113,11 +128,14 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         return;
       }
       if (msg?.type === MSG.SAVE_SETTINGS) {
-        sendResponse({ ok: true, settings: await saveSettings(msg.patch || {}) });
+        const settings = await saveSettings(msg.patch || {});
+        await notifyGmgnTabs({ type: MSG.BOOK_REFRESH });
+        sendResponse({ ok: true, settings });
         return;
       }
       if (msg?.type === MSG.RESET) {
         await hardReset(msg.settings);
+        await notifyGmgnTabs({ type: MSG.BOOK_REFRESH });
         sendResponse({ ok: true });
         return;
       }
@@ -127,6 +145,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       }
       if (msg?.type === MSG.IMPORT) {
         await importAll(msg.payload);
+        await notifyGmgnTabs({ type: MSG.BOOK_REFRESH });
+        sendResponse({ ok: true });
+        return;
+      }
+      if (msg?.type === MSG.BOOK_REFRESH) {
+        await notifyGmgnTabs({ type: MSG.BOOK_REFRESH });
         sendResponse({ ok: true });
         return;
       }
