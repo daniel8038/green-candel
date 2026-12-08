@@ -43,7 +43,8 @@
 #${HOST_ID} .toast{margin:0 10px 10px!important;background:#1c2633!important;border-radius:8px!important;padding:8px!important}
 #${HOST_ID} .toast.bad{color:#ffb4b8!important}
 #${HOST_ID} .toast.ok{color:#b6f3d4!important}
-#${HOST_ID} .fab{width:48px!important;height:48px!important;border:0!important;background:#10141a!important;color:#3dd68c!important;font-weight:800!important;cursor:pointer!important}
+#${HOST_ID} .fab{width:48px!important;height:48px!important;border:0!important;padding:0!important;background:#10141a!important;color:#3dd68c!important;cursor:pointer!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#${HOST_ID} .fab svg{display:block!important;width:22px!important;height:22px!important}
 `;
 
   const DEFAULTS = {
@@ -81,7 +82,12 @@
     host = document.createElement("div");
     host.id = HOST_ID;
     host.innerHTML = `
-      <button class="fab" id="fab" type="button" style="display:none">练</button>
+      <button class="fab" id="fab" type="button" style="display:none" title="练习盘" aria-label="练习盘">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="11" y="2" width="2" height="20" rx="1" fill="currentColor"/>
+          <rect x="8" y="6" width="8" height="11" rx="1" fill="currentColor"/>
+        </svg>
+      </button>
       <div id="panel">
         <div class="bar" id="drag">
           <button class="icon" id="btnSet" type="button" title="打开扩展配置">⚙</button>
@@ -292,7 +298,7 @@
     state.open = open;
     host.classList.toggle("off", !open);
     $("panel").style.display = open ? "block" : "none";
-    $("fab").style.display = open ? "none" : "block";
+    $("fab").style.display = open ? "none" : "flex";
   }
 
   function hasPosition() {
