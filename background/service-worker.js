@@ -20,7 +20,7 @@ chrome.runtime.onInstalled.addListener(() => {
     if (!res.settings) {
       chrome.storage.local.set({
         settings: {
-          settingsSchema: 2,
+          settingsSchema: 3,
           initialUsd: 500,
           autoPopup: true,
           buyProfile: "P1",

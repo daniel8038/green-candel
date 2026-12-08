@@ -8,11 +8,12 @@
 #${HOST_ID}{position:fixed!important;top:100px!important;right:12px!important;width:400px!important;z-index:2147483647!important;display:block!important;box-sizing:border-box!important;background:#10141a!important;color:#f5f7fb!important;border:1px solid #2f3b4a!important;border-radius:12px!important;box-shadow:0 18px 48px rgba(0,0,0,.55)!important;font:12px/1.35 "Segoe UI","PingFang SC",sans-serif!important;overflow:auto!important;max-height:calc(100vh - 110px)!important;pointer-events:auto!important}
 #${HOST_ID} *{box-sizing:border-box!important}
 #${HOST_ID}.off{width:48px!important;height:48px!important;border-radius:50%!important;overflow:hidden!important;padding:0!important}
-#${HOST_ID} .bar{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:10px!important;border-bottom:1px solid #243041!important;cursor:move!important}
-#${HOST_ID} .title{font-weight:750!important;color:#3dd68c!important;font-size:13px!important}
-#${HOST_ID} .sub{color:#9aa6b5!important;font-size:11px!important;margin-top:2px!important;font-family:ui-monospace,Menlo,Consolas,monospace!important}
-#${HOST_ID} .diag{color:#7f8b99!important;font-size:10px!important;margin-top:2px!important}
+#${HOST_ID} .bar{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:6px!important;padding:6px 8px!important;border-bottom:1px solid #243041!important;cursor:move!important;min-height:36px!important}
 #${HOST_ID} .icon{width:26px!important;height:26px!important;border-radius:7px!important;border:1px solid #2f3b4a!important;background:#18202a!important;color:#f5f7fb!important;cursor:pointer!important}
+#${HOST_ID} .meta{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important;margin-bottom:8px!important}
+#${HOST_ID} .meta .cell{background:#0e1319!important;border:1px solid #2a3340!important;border-radius:8px!important;padding:6px 8px!important}
+#${HOST_ID} .meta .k{color:#8b98a8!important;font-size:10px!important}
+#${HOST_ID} .meta .v{color:#f5f7fb!important;font-family:ui-monospace,Menlo,Consolas,monospace!important;font-weight:700!important;margin-top:2px!important}
 #${HOST_ID} .body{padding:10px!important;display:flex!important;flex-direction:column!important;gap:8px!important}
 #${HOST_ID} .card{background:#171d26!important;border:1px solid #2a3340!important;border-radius:10px!important;padding:8px!important}
 #${HOST_ID} .row{display:flex!important;align-items:center!important;justify-content:space-between!important;margin-bottom:8px!important}
@@ -83,18 +84,15 @@
       <button class="fab" id="fab" type="button" style="display:none">练</button>
       <div id="panel">
         <div class="bar" id="drag">
-          <div>
-            <div class="title" id="sym">练习盘</div>
-            <div class="sub" id="px">等待 GMGN 行情</div>
-            <div class="diag" id="diag">hook: —</div>
-          </div>
-          <div>
-            <button class="icon" id="btnSet" type="button" title="打开扩展配置">⚙</button>
-            <button class="icon" id="btnHide" type="button">✕</button>
-          </div>
+          <button class="icon" id="btnSet" type="button" title="打开扩展配置">⚙</button>
+          <button class="icon" id="btnHide" type="button">✕</button>
         </div>
         <div class="body" id="main">
           <div class="note" id="note" style="display:none"></div>
+          <div class="meta">
+            <div class="cell"><div class="k">成本价</div><div class="v" id="costPx">—</div></div>
+            <div class="cell"><div class="k">卖出价</div><div class="v" id="sellPx">—</div></div>
+          </div>
           <div class="card">
             <div class="row">
               <div><span class="buy">买入</span>
@@ -109,11 +107,6 @@
               <button type="button" id="buySlip">滑点 <b>25%</b></button>
               <button type="button" id="buyGas">Gas <b>0</b></button>
               <button type="button" id="buyTip">小费 <b>0</b></button>
-              <label style="margin-left:auto;color:#9aa6b5"><input id="adv" type="checkbox"> 高级</label>
-            </div>
-            <div class="adv" id="advBox" style="display:none">
-              <input id="customAmt" type="number" min="0" step="any" placeholder="自定义 USD">
-              <button class="go" id="customBuy" type="button">买入</button>
             </div>
           </div>
           <div class="card">
@@ -135,9 +128,9 @@
           </div>
           <div class="stats">
             <div><div class="k">余额</div><div class="v" id="sBal">—</div></div>
-            <div><div class="k">买入</div><div class="v" id="sBuy">—</div></div>
-            <div><div class="k">卖出</div><div class="v" id="sSell">—</div></div>
+            <div><div class="k">持仓</div><div class="v" id="sPos">—</div></div>
             <div><div class="k">利润</div><div class="v" id="sPnl">—</div></div>
+            <div><div class="k">涨跌</div><div class="v" id="sPct">—</div></div>
           </div>
         </div>
         <div class="toast" id="toast" style="display:none"></div>
@@ -195,6 +188,7 @@
         bad_price: "价格无效",
         invalid_price_usd: "缺少美元价",
         trade_in_flight: "上一笔还在处理",
+        already_in_position: "已有持仓，请先卖出",
       }[code] || code || "失败"
     );
   }
@@ -259,18 +253,31 @@
     $("fab").style.display = open ? "none" : "block";
   }
 
+  function hasPosition() {
+    return !!(state.position && state.position.amount > 1e-12);
+  }
+
+  function fmtPct(n) {
+    const v = Number(n);
+    if (!Number.isFinite(v)) return "—";
+    const sign = v > 0 ? "+" : v < 0 ? "" : "";
+    return `${sign}${v.toFixed(2)}%`;
+  }
+
   function paintButtons() {
-    const ok = state.ctx?.tradeable && fresh() && !state.busy;
+    const canTrade = state.ctx?.tradeable && fresh() && !state.busy;
+    const canBuy = canTrade && !hasPosition();
+    const canSell = canTrade && hasPosition();
     const raw = buyCfg().amounts;
-    const amounts = Array.isArray(raw) ? raw : raw?.sol || DEFAULTS.presets.buy.P1.amounts;
+    const amounts = Array.isArray(raw) ? raw : DEFAULTS.presets.buy.P1.amounts;
     $("buys").innerHTML = amounts
-      .map((n) => `<button type="button" data-amt="${n}" ${ok ? "" : "disabled"}>$${n}</button>`)
+      .map((n) => `<button type="button" data-amt="${n}" ${canBuy ? "" : "disabled"}>$${n}</button>`)
       .join("");
     $("buys").querySelectorAll("button").forEach((b) => {
       b.onclick = () => quickBuy(Number(b.dataset.amt));
     });
     $("sells").innerHTML = sellCfg()
-      .percents.map((n) => `<button type="button" data-pct="${n}" ${ok ? "" : "disabled"}>${n}%</button>`)
+      .percents.map((n) => `<button type="button" data-pct="${n}" ${canSell ? "" : "disabled"}>${n}%</button>`)
       .join("");
     $("sells").querySelectorAll("button").forEach((b) => {
       b.onclick = () => quickSell(Number(b.dataset.pct));
@@ -288,25 +295,18 @@
   }
 
   function render() {
-    const sym = state.quote?.symbol || "练习盘";
     const chain = state.ctx?.kind === "token" ? state.ctx.chain.toUpperCase() : "";
-    $("sym").textContent = chain ? `${sym} · ${chain}` : "练习盘";
-
-    if (!state.ctx || state.ctx.kind !== "token") $("px").textContent = "打开代币页后可买卖";
-    else if (!state.hookOk && !state.quote) $("px").textContent = "无法读取 GMGN 行情";
-    else if (!state.quote) $("px").textContent = "正在读取 GMGN 价格";
-    else {
-      const age = Math.max(0, Math.round((Date.now() - state.quote.quotedAt) / 1000));
-      $("px").textContent = `${fmtUsd(state.quote.priceUsd)} · ${age}s`;
-    }
-
-    const ageHook = state.hookAt ? Math.round((Date.now() - state.hookAt) / 1000) + "s" : "—";
-    $("diag").textContent = `hook: ${state.hookOk ? "ok" : "off"} · ${ageHook} · U本位`;
 
     $("bal").textContent = fmtUsd(balUsd());
     const qty = state.position?.amount || 0;
     const valueUsd = state.quote?.priceUsd ? qty * state.quote.priceUsd : 0;
-    $("pos").textContent = `${fmt(qty)} / ${fmtUsd(valueUsd)}`;
+    $("pos").textContent = hasPosition() ? `${fmt(qty)} / ${fmtUsd(valueUsd)}` : "无持仓";
+
+    $("costPx").textContent =
+      hasPosition() && state.position.avgPriceUsd > 0 ? fmtUsd(state.position.avgPriceUsd) : "—";
+    // 没持仓不显示卖出价
+    $("sellPx").textContent =
+      hasPosition() && state.quote?.priceUsd > 0 ? fmtUsd(state.quote.priceUsd) : "—";
 
     const note = $("note");
     if (state.ctx?.kind === "token" && !state.ctx.tradeable) {
@@ -318,26 +318,31 @@
     } else if (state.quote && !fresh() && state.ctx?.tradeable) {
       note.style.display = "block";
       note.textContent = "行情中断，暂停成交";
+    } else if (hasPosition()) {
+      note.style.display = "block";
+      note.textContent = "已有持仓，卖出后才能再买";
     } else note.style.display = "none";
 
-    const key = state.ctx?.kind === "token" ? `${state.ctx.chain}:${state.ctx.address}` : "";
-    const mine = (state.trades || []).filter((t) => t.tokenKey === key);
-    const bought = mine.filter((t) => t.side === "buy").reduce((s, t) => s + (t.usdAmount || t.nativeAmount || 0), 0);
-    const sold = mine.filter((t) => t.side === "sell").reduce((s, t) => s + (t.usdAmount || t.nativeAmount || 0), 0);
     $("sBal").textContent = fmtUsd(balUsd());
-    $("sBuy").textContent = bought > 0 ? fmtUsd(bought) : "—";
-    $("sSell").textContent = sold > 0 ? fmtUsd(sold) : "—";
+    $("sPos").textContent = hasPosition() ? fmtUsd(valueUsd) : "—";
+
     const pnlEl = $("sPnl");
-    // 与 GMGN 前端一致：利润 = 数量×(现价USD − 均价USD) + 已实现价差
-    if (state.position && state.quote?.priceUsd > 0 && state.position.avgPriceUsd > 0) {
-      const unrealized =
-        state.position.amount * (state.quote.priceUsd - state.position.avgPriceUsd);
+    const pctEl = $("sPct");
+    if (hasPosition() && state.quote?.priceUsd > 0 && state.position.avgPriceUsd > 0) {
+      const avg = state.position.avgPriceUsd;
+      const px = state.quote.priceUsd;
+      const unrealized = state.position.amount * (px - avg);
       const pnl = unrealized + (state.position.realizedPnlUsd || 0);
+      const pct = ((px - avg) / avg) * 100;
       pnlEl.textContent = `${pnl >= 0 ? "+" : "-"}${fmtUsd(Math.abs(pnl))}`;
       pnlEl.className = "v " + (pnl > 0 ? "up" : pnl < 0 ? "down" : "");
+      pctEl.textContent = fmtPct(pct);
+      pctEl.className = "v " + (pct > 0 ? "up" : pct < 0 ? "down" : "");
     } else {
       pnlEl.textContent = "—";
       pnlEl.className = "v";
+      pctEl.textContent = "—";
+      pctEl.className = "v";
     }
     paintButtons();
   }
@@ -412,6 +417,7 @@
 
   async function quickBuy(amount) {
     if (!state.ctx?.tradeable) return toast("这条链还不能练习", true);
+    if (hasPosition()) return toast("已有持仓，请先卖出", true);
     state.busy = true;
     render();
     try {
@@ -496,14 +502,6 @@
     chrome.runtime.sendMessage({ type: "OPEN_OPTIONS" }).catch(() => {
       chrome.runtime.openOptionsPage?.();
     });
-  };
-  $("adv").onchange = () => {
-    $("advBox").style.display = $("adv").checked ? "flex" : "none";
-  };
-  $("customBuy").onclick = () => {
-    const n = Number($("customAmt").value);
-    if (!(n > 0)) return toast("输入数量", true);
-    quickBuy(n);
   };
   $("buySlip").onclick = () => editNum("buy", "slippagePct", "买入滑点 %");
   $("buyGas").onclick = () => editNum("buy", "gas", "买入 Gas");
