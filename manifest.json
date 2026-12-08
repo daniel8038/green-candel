@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "GMGN 练习盘",
-  "version": "2.3.1",
-  "description": "GMGN 页内 U 本位练习盘。统一 USD 余额，价格来自 GMGN，支持 SOL / BSC。",
+  "name": "绿蜡烛 GMGN模拟交易",
+  "version": "2.3.2",
+  "description": "绿蜡烛：GMGN 页内 U 本位模拟交易。统一 USD 余额，价格来自 GMGN，支持 SOL / BSC。",
   "permissions": ["storage", "tabs", "activeTab", "scripting"],
   "host_permissions": ["https://gmgn.ai/*", "https://www.gmgn.ai/*"],
   "background": {
@@ -10,7 +10,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "显示练习盘",
+    "default_title": "显示绿蜡烛",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",
@@ -25,7 +25,7 @@
   "commands": {
     "open-paper-trade": {
       "suggested_key": { "default": "Alt+Shift+G", "mac": "Alt+Shift+G" },
-      "description": "显示或收起练习盘"
+      "description": "显示或收起绿蜡烛"
     }
   },
   "content_scripts": [

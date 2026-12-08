@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <img src="icons/icon128.png" width="72" height="72" alt="GMGN Paper Trade" />
+  <img src="icons/icon128.png" width="72" height="72" alt="Green Candle GMGN Paper Trade" />
 </p>
 
-<h1 align="center">GMGN Paper Trade</h1>
+<h1 align="center">Green Candle · GMGN Paper Trade</h1>
 
 <p align="center">
   <b>In-page USD paper trading</b> on the same GMGN quotes<br/>

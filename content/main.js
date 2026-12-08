@@ -87,7 +87,7 @@
     host = document.createElement("div");
     host.id = HOST_ID;
     host.innerHTML = `
-      <button class="fab" id="fab" type="button" style="display:none" title="练习盘" aria-label="练习盘">
+      <button class="fab" id="fab" type="button" style="display:none" title="绿蜡烛" aria-label="绿蜡烛">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <rect x="11" y="2" width="2" height="20" rx="1" fill="currentColor"/>
           <rect x="8" y="6" width="8" height="11" rx="1" fill="currentColor"/>

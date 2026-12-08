@@ -3,10 +3,10 @@
 </p>
 
 <p align="center">
-  <img src="icons/icon128.png" width="72" height="72" alt="GMGN 练习盘" />
+  <img src="icons/icon128.png" width="72" height="72" alt="绿蜡烛 GMGN模拟交易" />
 </p>
 
-<h1 align="center">GMGN 练习盘</h1>
+<h1 align="center">绿蜡烛 GMGN模拟交易</h1>
 
 <p align="center">
   <b>页内 U 本位模拟盘</b> · 跟 GMGN 同一套行情练买卖<br/>
