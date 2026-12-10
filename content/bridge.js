@@ -33,6 +33,22 @@
     requestRefresh: () => {
       window.postMessage({ source: "gmgn-paper", type: "REFRESH" }, "*");
     },
+    watchQuotes: (byChain) => {
+      window.postMessage(
+        { source: "gmgn-paper", type: "WATCH_QUOTES", payload: { byChain } },
+        "*"
+      );
+    },
+    pullQuotes: (chain, addresses) => {
+      window.postMessage(
+        {
+          source: "gmgn-paper",
+          type: "PULL_QUOTES",
+          payload: { chain, addresses },
+        },
+        "*"
+      );
+    },
   };
 
   // Ask MAIN hook to announce itself if already running

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "绿蜡烛 GMGN模拟交易",
-  "version": "2.3.2",
+  "version": "2.4.1",
   "description": "绿蜡烛：GMGN 页内 U 本位模拟交易。统一 USD 余额，价格来自 GMGN，支持 SOL / BSC。",
   "permissions": ["storage", "tabs", "activeTab", "scripting"],
   "host_permissions": ["https://gmgn.ai/*", "https://www.gmgn.ai/*"],
@@ -37,7 +37,7 @@
     },
     {
       "matches": ["https://gmgn.ai/*", "https://www.gmgn.ai/*"],
-      "js": ["content/bridge.js", "content/main.js"],
+      "js": ["content/bridge.js", "content/main.js", "content/positions.js"],
       "run_at": "document_start"
     }
   ],

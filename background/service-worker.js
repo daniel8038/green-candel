@@ -12,7 +12,11 @@ import {
 import { exportAll, importAll, getPosition } from "../lib/db.js";
 import { MSG } from "../lib/messages.js";
 
-const CONTENT_ISOLATED = ["content/bridge.js", "content/main.js"];
+const CONTENT_ISOLATED = [
+  "content/bridge.js",
+  "content/main.js",
+  "content/positions.js",
+];
 const CONTENT_MAIN = ["content/inject-main.js"];
 
 chrome.runtime.onInstalled.addListener(() => {

@@ -83,7 +83,19 @@
 
   function ensureHost() {
     let host = document.getElementById(HOST_ID);
-    if (host) return host;
+    if (host) {
+      if (!host.querySelector("#btnPos")) {
+        const setBtn = host.querySelector("#btnSet");
+        const posBtn = document.createElement("button");
+        posBtn.className = "icon";
+        posBtn.id = "btnPos";
+        posBtn.type = "button";
+        posBtn.title = "打开持仓";
+        posBtn.textContent = "仓";
+        if (setBtn?.parentNode) setBtn.parentNode.insertBefore(posBtn, setBtn);
+      }
+      return host;
+    }
     host = document.createElement("div");
     host.id = HOST_ID;
     host.innerHTML = `
@@ -102,6 +114,7 @@
               <rect x="8" y="6" width="8" height="11" rx="1" fill="currentColor"/>
             </svg>
           </div>
+          <button class="icon" id="btnPos" type="button" title="打开持仓">仓</button>
           <button class="icon" id="btnSet" type="button" title="打开扩展配置">⚙</button>
           <button class="icon" id="btnHide" type="button">✕</button>
         </div>
@@ -591,6 +604,7 @@
       });
       if (!res?.ok) throw new Error(res?.error || "buy_failed");
       await refreshBook();
+      window.dispatchEvent(new CustomEvent("gmgn-paper-book-changed"));
       toast(`买入 $${amount}`);
     } catch (err) {
       toast(errText(String(err.message || err)), true);
@@ -620,6 +634,7 @@
       });
       if (!res?.ok) throw new Error(res?.error || "sell_failed");
       await refreshBook();
+      window.dispatchEvent(new CustomEvent("gmgn-paper-book-changed"));
       toast(`卖出 ${pct}%`);
     } catch (err) {
       toast(errText(String(err.message || err)), true);
@@ -651,6 +666,12 @@
     state.closedByUser = true;
     setOpen(false);
   };
+  const btnPos = $("btnPos");
+  if (btnPos) {
+    btnPos.onclick = () => {
+      window.dispatchEvent(new CustomEvent("gmgn-paper-pos-open"));
+    };
+  }
   $("btnSet").onclick = () => {
     chrome.runtime.sendMessage({ type: "OPEN_OPTIONS" }).catch(() => {
       chrome.runtime.openOptionsPage?.();
@@ -677,6 +698,7 @@
       });
       if (!res?.ok) throw new Error(res?.error || "fail");
       await refreshBook();
+      window.dispatchEvent(new CustomEvent("gmgn-paper-book-changed"));
       toast("已按回本卖出");
     } catch (err) {
       toast(errText(String(err.message || err)), true);
@@ -804,6 +826,11 @@
     state.hookOk = !!ev.detail?.ok;
     state.hookAt = ev.detail?.at || Date.now();
     scheduleRender();
+  });
+
+  window.addEventListener("gmgn-paper-book-changed", () => {
+    if (state.busy) return;
+    refreshBook();
   });
 
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {

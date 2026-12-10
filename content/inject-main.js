@@ -142,6 +142,10 @@
   let pageQuery = "";
   let lastPullAt = 0;
   let pullBusy = false;
+  /** @type {Record<string, Set<string>>} */
+  const watchByChain = { sol: new Set(), bsc: new Set() };
+  let lastWatchPullAt = 0;
+  let watchPullBusy = false;
 
   function rememberQuery(url) {
     try {
@@ -154,13 +158,13 @@
     }
   }
 
-  function publish(ctx, hit, at) {
-    const isNative = sameAddr(hit.address, NATIVE[ctx.chain]);
-    const nUsd = nativeUsd[ctx.chain];
+  function publishQuote(chain, address, hit, at) {
+    const isNative = sameAddr(hit.address, NATIVE[chain]);
+    const nUsd = nativeUsd[chain];
     post("QUOTE", {
-      chain: ctx.chain,
-      address: ctx.address,
-      tradeable: !!ctx.tradeable,
+      chain,
+      address,
+      tradeable: chain === "sol" || chain === "bsc",
       symbol: hit.symbol,
       name: hit.name,
       priceUsd: hit.priceUsd,
@@ -170,6 +174,19 @@
       quotedAt: at,
       source: "gmgn",
     });
+  }
+
+  function publish(ctx, hit, at) {
+    publishQuote(ctx.chain, ctx.address, hit, at);
+  }
+
+  function watchedHit(chain, address) {
+    const set = watchByChain[chain];
+    if (!set || !set.size) return false;
+    for (const a of set) {
+      if (sameAddr(a, address)) return true;
+    }
+    return false;
   }
 
   function consider(payload) {
@@ -199,6 +216,15 @@
           nativeUsd.bscAt = now;
           nativeChanged = true;
         }
+      }
+    }
+
+    // Publish any watched position quotes found in this payload
+    for (const chain of ["sol", "bsc"]) {
+      if (!watchByChain[chain].size) continue;
+      for (const q of list) {
+        if (!q.address || !q.priceUsd) continue;
+        if (watchedHit(chain, q.address)) publishQuote(chain, q.address, q, now);
       }
     }
 
@@ -313,6 +339,31 @@
     return pageQuery;
   }
 
+  async function pullTokenInfo(chain, addresses) {
+    const list = (addresses || []).filter(Boolean);
+    if (!chain || !list.length) return;
+    const q = resolvePageQuery();
+    const mint = NATIVE[chain];
+    const uniq = [];
+    const seen = new Set();
+    for (const a of list) {
+      const key = /^0x/i.test(a) ? a.toLowerCase() : a;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      uniq.push(a);
+    }
+    if (mint && !uniq.some((a) => sameAddr(a, mint))) uniq.push(mint);
+    const url = q ? `/api/v1/mutil_window_token_info?${q}` : `/api/v1/mutil_window_token_info`;
+    const res = await origFetch(url, {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ chain, addresses: uniq.slice(0, 40) }),
+    });
+    if (!res.ok) return;
+    ingestText(await res.text());
+  }
+
   /** Soft refresh: same API the token page already uses. No JWT, cookies only. */
   async function softPull() {
     const ctx = readCtx();
@@ -323,18 +374,9 @@
     lastPullAt = now;
     pullBusy = true;
     try {
-      const q = resolvePageQuery();
-      const mint = NATIVE[ctx.chain];
-      const addresses = mint && !sameAddr(ctx.address, mint) ? [ctx.address, mint] : [ctx.address];
-      const url = q ? `/api/v1/mutil_window_token_info?${q}` : `/api/v1/mutil_window_token_info`;
-      const res = await origFetch(url, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ chain: ctx.chain, addresses }),
-      });
-      if (!res.ok) return;
-      ingestText(await res.text());
+      const watched = [...(watchByChain[ctx.chain] || [])];
+      const addresses = [ctx.address, ...watched];
+      await pullTokenInfo(ctx.chain, addresses);
     } catch {
       /* ignore — stay passive */
     } finally {
@@ -342,14 +384,67 @@
     }
   }
 
+  /** Pull quotes for watched holdings (any GMGN page). */
+  async function softPullWatched(force) {
+    if (watchPullBusy) return;
+    const now = Date.now();
+    if (!force && now - lastWatchPullAt < 2500) return;
+    lastWatchPullAt = now;
+    watchPullBusy = true;
+    try {
+      for (const chain of ["sol", "bsc"]) {
+        const addrs = [...watchByChain[chain]];
+        if (!addrs.length) continue;
+        await pullTokenInfo(chain, addrs);
+      }
+    } catch {
+      /* ignore */
+    } finally {
+      watchPullBusy = false;
+    }
+  }
+
+  function setWatch(payload) {
+    const next = payload?.byChain || {};
+    for (const chain of ["sol", "bsc"]) {
+      const set = new Set();
+      const arr = Array.isArray(next[chain]) ? next[chain] : [];
+      for (const a of arr) {
+        if (a) set.add(String(a));
+      }
+      watchByChain[chain] = set;
+    }
+  }
+
   window.addEventListener("message", (ev) => {
     if (ev.source !== window) return;
     const d = ev.data;
-    if (!d || d.source !== "gmgn-paper" || d.type !== "REFRESH") return;
-    softPull();
+    if (!d || d.source !== "gmgn-paper") return;
+    if (d.type === "REFRESH") {
+      softPull();
+      softPullWatched(true);
+      return;
+    }
+    if (d.type === "WATCH_QUOTES") {
+      setWatch(d.payload);
+      softPullWatched(true);
+      return;
+    }
+    if (d.type === "PULL_QUOTES") {
+      const chain = d.payload?.chain;
+      const addresses = d.payload?.addresses;
+      if (chain && Array.isArray(addresses) && addresses.length) {
+        if (watchByChain[chain]) {
+          for (const a of addresses) if (a) watchByChain[chain].add(String(a));
+        }
+        pullTokenInfo(chain, addresses).catch(() => {});
+      }
+      return;
+    }
   });
 
   post("HOOK_STATUS", { ok: true, at: Date.now() });
   softPull();
   setInterval(softPull, 2500);
+  setInterval(() => softPullWatched(false), 3000);
 })();
