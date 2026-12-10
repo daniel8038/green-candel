@@ -46,9 +46,10 @@ Personal tool, nothing more.
 1. Open `chrome://extensions` and turn on Developer mode  
 2. “Load unpacked” → select this folder `gmgn-paper-trade`  
 3. Reload the extension, then hard-refresh GMGN  
-4. Open a **token detail page** (URL contains `/token/`) → the panel shows on the right  
+4. Open a **token detail page** (URL contains `/token/`) → trade desk on the right; **Positions** entry (“仓”) on the left  
 
-> Hidden on home / lists / other pages. Collapsed: tap the green candle, the extension icon, or `Alt+Shift+G` (token pages only).
+> Trade desk only on token pages. Collapsed: tap the green candle, the extension icon, or `Alt+Shift+G` (token pages only).  
+> Open Positions anytime via the left “仓” FAB or the “仓” button on the trade desk title bar; SOL / BSC filter and one-click sell.
 
 Settings / import-export / reset: right-click the extension icon → Options, or ⚙ on the panel.  
 After save, reset, or “Refresh”, open GMGN tabs reload the book automatically; hard-refresh if something still looks stale.
@@ -64,12 +65,14 @@ Thumbnails (full size in [`assets/`](assets/)):
 | First open on a token page | <img src="assets/init.png" width="280" alt="init" /> |
 | After a buy | <img src="assets/buy.png" width="280" alt="buy" /> |
 | After selling all | <img src="assets/sell.png" width="280" alt="sell" /> |
+| Positions panel | <img src="assets/c.png" width="280" alt="positions" /> |
 | Settings gear | <img src="assets/seticon.png" width="280" alt="set icon" /> |
 | Options page | <img src="assets/set.png" width="280" alt="settings" /> |
 
 - **init**: flat, ready to buy by USD size  
 - **buy**: cost basis + position; must sell before buying again; balance / PnL / % at the bottom  
 - **sell**: last sell price kept; cumulative PnL stays; can buy again  
+- **c (positions)**: separate float; name / balance / PnL+%; SOL·BSC toggle; click name for GMGN; quick sell  
 - **seticon / set**: bankroll, auto-expand, export/import, save/refresh, reset account  
 
 ---
