@@ -68,12 +68,14 @@ Thumbnails (full size in [`assets/`](assets/)):
 | Positions panel | <img src="assets/c.png" width="280" alt="positions" /> |
 | Settings gear | <img src="assets/seticon.png" width="280" alt="set icon" /> |
 | Options page | <img src="assets/set.png" width="280" alt="settings" /> |
+| PnL calendar | <img src="assets/pnl.png" width="280" alt="PnL calendar" /> |
 
 - **init**: flat, ready to buy by USD size  
 - **buy**: cost basis + position; must sell before buying again; balance / PnL / % at the bottom  
 - **sell**: last sell price kept; cumulative PnL stays; can buy again  
 - **c (positions)**: separate float; name / balance / PnL+%; SOL·BSC toggle; click name for GMGN; quick sell  
-- **seticon / set**: left — bankroll / balance / auto-expand; reset, refresh, export/import; right — **PnL calendar** (daily realized from sells; current stage only; cleared on reset)  
+- **seticon / set**: left — bankroll / balance / auto-expand; reset, refresh, export/import  
+- **pnl**: options page PnL calendar; daily realized from sells; current stage only; cleared on reset  
 
 ---
 
