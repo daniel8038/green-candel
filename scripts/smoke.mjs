@@ -64,6 +64,26 @@ function assert(cond, msg) {
   });
   assert(windowInfo.some((h) => h.address === "TokB" && h.priceUsd === 0.01), "extract mutil_window price.price");
 
+  const nestedMeta = extractQuotes({
+    data: {
+      address: "TokC",
+      price_usd: 0.2,
+      token: { symbol: "CAT", name: "Cat Coin" },
+    },
+  });
+  assert(
+    nestedMeta.some((h) => h.address === "TokC" && h.symbol === "CAT" && h.name === "Cat Coin"),
+    "extract nested token.symbol/name",
+  );
+
+  const metaOnly = extractQuotes({
+    data: { address: "TokD", symbol: "DOG", name: "Dog" },
+  });
+  assert(
+    metaOnly.some((h) => h.address === "TokD" && h.symbol === "DOG" && !(h.priceUsd > 0)),
+    "extract meta-only symbol without price",
+  );
+
   const q = buildTokenQuote(
     { chain: "sol", address: "TokenMint111", tradeable: true },
     { address: "TokenMint111", symbol: "FOO", name: "Foo", priceUsd: 0.05, safety: null, solPrice: 150, bnbPrice: null },

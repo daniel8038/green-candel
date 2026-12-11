@@ -58,6 +58,41 @@
     return raw ? String(raw) : null;
   }
 
+  function pickSymbol(obj) {
+    if (!obj || typeof obj !== "object") return null;
+    const nested = obj.token || obj.base || obj.base_token || obj.token_info;
+    const raw =
+      obj.symbol ||
+      obj.base_symbol ||
+      obj.token_symbol ||
+      obj.symbol_name ||
+      (nested && typeof nested === "object" && (nested.symbol || nested.token_symbol)) ||
+      null;
+    if (raw == null) return null;
+    const s = String(raw).trim();
+    return s || null;
+  }
+
+  function pickName(obj) {
+    if (!obj || typeof obj !== "object") return null;
+    const nested = obj.token || obj.base || obj.base_token || obj.token_info;
+    const raw =
+      obj.name ||
+      obj.token_name ||
+      obj.base_name ||
+      (nested && typeof nested === "object" && (nested.name || nested.token_name)) ||
+      null;
+    if (raw == null) return null;
+    const s = String(raw).trim();
+    return s || null;
+  }
+
+  function pickSafety(obj) {
+    if (obj.is_honeypot === true || obj.honeypot === 1 || obj.honeypot === true) return "risk";
+    if (obj.is_honeypot === false || obj.honeypot === 0) return "safe";
+    return null;
+  }
+
   function extractQuotes(root) {
     const found = [];
     const seen = new Set();
@@ -81,18 +116,27 @@
       const bnbPrice = num(cur.bnb_price ?? cur.bnbPrice);
       const address = pickAddr(cur);
       const priceUsd = pickUsd(cur);
+      const symbol = pickSymbol(cur);
+      const name = pickName(cur);
+      const safety = pickSafety(cur);
       if (address && priceUsd) {
         found.push({
           address,
-          symbol: cur.symbol || cur.base_symbol || cur.token_symbol || null,
-          name: cur.name || cur.token_name || null,
+          symbol,
+          name,
           priceUsd,
-          safety:
-            cur.is_honeypot === true || cur.honeypot === 1 || cur.honeypot === true
-              ? "risk"
-              : cur.is_honeypot === false
-                ? "safe"
-                : null,
+          safety,
+          solPrice,
+          bnbPrice,
+        });
+      } else if (address && (symbol || name)) {
+        // Meta-only: later merge onto price ticks that omit symbol/name
+        found.push({
+          address,
+          symbol,
+          name,
+          priceUsd: 0,
+          safety,
           solPrice,
           bnbPrice,
         });
@@ -113,6 +157,27 @@
       }
     }
     return found;
+  }
+
+  function addrKey(a) {
+    const s = String(a || "");
+    return /^0x/i.test(s) ? s.toLowerCase() : s;
+  }
+
+  function mergeHit(base, extra) {
+    if (!extra) return base;
+    if (!base) return { ...extra };
+    return {
+      ...base,
+      ...extra,
+      symbol: extra.symbol || base.symbol || null,
+      name: extra.name || base.name || null,
+      safety: extra.safety || base.safety || null,
+      priceUsd: extra.priceUsd > 0 ? extra.priceUsd : base.priceUsd || 0,
+      solPrice: extra.solPrice || base.solPrice || null,
+      bnbPrice: extra.bnbPrice || base.bnbPrice || null,
+      address: extra.address || base.address,
+    };
   }
 
   function readCtx() {
@@ -194,6 +259,9 @@
     if (!list.length) return;
     const now = Date.now();
     let nativeChanged = false;
+
+    /** @type {Map<string, any>} */
+    const byAddr = new Map();
     for (const q of list) {
       if (q.solPrice) {
         nativeUsd.sol = q.solPrice;
@@ -217,13 +285,16 @@
           nativeChanged = true;
         }
       }
+      if (!q.address) continue;
+      const k = addrKey(q.address);
+      byAddr.set(k, mergeHit(byAddr.get(k), q));
     }
 
     // Publish any watched position quotes found in this payload
     for (const chain of ["sol", "bsc"]) {
       if (!watchByChain[chain].size) continue;
-      for (const q of list) {
-        if (!q.address || !q.priceUsd) continue;
+      for (const q of byAddr.values()) {
+        if (!q.address || !(q.priceUsd > 0)) continue;
         if (watchedHit(chain, q.address)) publishQuote(chain, q.address, q, now);
       }
     }
@@ -231,12 +302,20 @@
     const ctx = readCtx();
     if (!ctx || ctx.kind !== "token") return;
     const key = `${ctx.chain}:${ctx.address}`;
-    const hit = list.find((q) => q.address && q.priceUsd && sameAddr(q.address, ctx.address));
-    if (hit) {
+    let hit = byAddr.get(addrKey(ctx.address));
+    if (hit && hit.priceUsd > 0) {
+      // Price-only WS ticks must not wipe symbol/name learned earlier
+      if (lastHit && lastKey === key) hit = mergeHit(lastHit, hit);
       lastHit = hit;
       lastKey = key;
       lastHit._at = now;
       publish(ctx, lastHit, now);
+      return;
+    }
+    // Meta-only update: keep price, fill missing symbol/name
+    if (hit && lastHit && lastKey === key) {
+      lastHit = mergeHit(lastHit, hit);
+      publish(ctx, lastHit, lastHit._at || now);
       return;
     }
     // Native USD arrived later — republish last token quote with priceNative

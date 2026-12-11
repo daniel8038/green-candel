@@ -555,7 +555,13 @@
   window.addEventListener("gmgn-paper-quote", (ev) => {
     const q = ev.detail;
     if (!q?.chain || !q?.address || !(q.priceUsd > 0)) return;
-    state.quotes[quoteKey(q.chain, q.address)] = q;
+    const key = quoteKey(q.chain, q.address);
+    const prev = state.quotes[key];
+    state.quotes[key] = {
+      ...q,
+      symbol: q.symbol || prev?.symbol || null,
+      name: q.name || prev?.name || q.symbol || prev?.symbol || null,
+    };
     if (state.open && q.chain === state.chain) scheduleRender();
   });
 

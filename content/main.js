@@ -547,12 +547,30 @@
     else window.postMessage({ source: "gmgn-paper", type: "REFRESH" }, "*");
   }
 
+  function scrapeTokenMeta() {
+    try {
+      const title = String(document.title || "");
+      // e.g. "PEPE ($0.00xxxx) · GMGN" / "PEPE | GMGN"
+      const head = title.split(/[·|]/)[0] || "";
+      const sym = head.replace(/\([^)]*\)/g, "").trim();
+      if (sym && sym.length <= 32 && !/^gmgn$/i.test(sym)) {
+        return { symbol: sym, name: sym };
+      }
+    } catch {
+      /* ignore */
+    }
+    return { symbol: null, name: null };
+  }
+
   function orderParams(extra) {
+    const scraped = scrapeTokenMeta();
+    const symbol = state.quote?.symbol || scraped.symbol || null;
+    const name = state.quote?.name || scraped.name || symbol || null;
     return {
       chain: state.ctx.chain,
       address: state.ctx.address,
-      symbol: state.quote.symbol,
-      name: state.quote.name,
+      symbol,
+      name,
       priceNative: state.quote.priceNative,
       priceUsd: state.quote.priceUsd,
       quotedAt: state.quote.quotedAt,
@@ -821,7 +839,13 @@
       ? String(q.address).toLowerCase() === addr.toLowerCase()
       : q.address === addr;
     if (!same) return;
-    state.quote = q;
+    const prev = state.quote;
+    // Price ticks often omit symbol/name — keep last known meta
+    state.quote = {
+      ...q,
+      symbol: q.symbol || prev?.symbol || null,
+      name: q.name || prev?.name || q.symbol || prev?.symbol || null,
+    };
     state.hookOk = true;
     scheduleRender();
   });
