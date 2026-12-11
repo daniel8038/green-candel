@@ -48,11 +48,11 @@ Personal tool, nothing more.
 3. Reload the extension, then hard-refresh GMGN  
 4. Open a **token detail page** (URL contains `/token/`) → trade desk on the right; **Positions** entry (“仓”) on the left  
 
-> Trade desk only on token pages. Collapsed: tap the green candle, the extension icon, or `Alt+Shift+G` (token pages only).  
+> Trade desk only on token pages. Collapsed: tap the green candle, or `Alt+Shift+G` (token pages only).  
 > Open Positions anytime via the left “仓” FAB or the “仓” button on the trade desk title bar; SOL / BSC filter and one-click sell.
 
-Settings / import-export / reset: right-click the extension icon → Options, or ⚙ on the panel.  
-After save, reset, or “Refresh”, open GMGN tabs reload the book automatically; hard-refresh if something still looks stale.
+**Settings / PnL calendar**: click the extension icon to open; or right-click → Options, or ⚙ on the panel.  
+After reset or “Refresh”, open GMGN tabs reload the book automatically; hard-refresh if something still looks stale.
 
 ---
 
@@ -73,7 +73,7 @@ Thumbnails (full size in [`assets/`](assets/)):
 - **buy**: cost basis + position; must sell before buying again; balance / PnL / % at the bottom  
 - **sell**: last sell price kept; cumulative PnL stays; can buy again  
 - **c (positions)**: separate float; name / balance / PnL+%; SOL·BSC toggle; click name for GMGN; quick sell  
-- **seticon / set**: bankroll, auto-expand, export/import, save/refresh, reset account  
+- **seticon / set**: left — bankroll / balance / auto-expand; reset, refresh, export/import; right — **PnL calendar** (daily realized from sells; current stage only; cleared on reset)  
 
 ---
 
@@ -86,6 +86,7 @@ Thumbnails (full size in [`assets/`](assets/)):
 | Add-on buys | **No second buy until flat** (paper money makes stacking size unrealistic) |
 | Fills | Instant at GMGN mark; **no slippage, no trading fee**; optional gas / tip |
 | PnL | Per-token: realized cumulative + open unrealized; cost / sell price per current round |
+| PnL calendar | Options page daily realized; updated O(1) per fill via daily aggregates; **current stage only** |
 | Quotes | ≤3s fill; 3–8s wait for a newer quote; >8s reject |
 
 ---

@@ -9,7 +9,7 @@ import {
   hardReset,
   adjustBalance,
 } from "../lib/engine.js";
-import { exportAll, importAll, getPosition } from "../lib/db.js";
+import { exportAll, importAll, getPosition, ensureDailyPnl, getAllDailyPnl } from "../lib/db.js";
 import { MSG } from "../lib/messages.js";
 
 const CONTENT_ISOLATED = [
@@ -51,18 +51,6 @@ async function ensureContent(tabId) {
   });
 }
 
-async function showPanel(tab) {
-  if (!tab?.id || !isGmgn(tab.url)) return;
-  try {
-    const res = await chrome.tabs.sendMessage(tab.id, { type: MSG.PANEL_SHOW });
-    if (res?.ok) return;
-  } catch {
-    /* inject below */
-  }
-  await ensureContent(tab.id);
-  await chrome.tabs.sendMessage(tab.id, { type: MSG.PANEL_SHOW }).catch(() => {});
-}
-
 async function notifyGmgnTabs(message) {
   const tabs = await chrome.tabs.query({
     url: ["https://gmgn.ai/*", "https://www.gmgn.ai/*"],
@@ -76,8 +64,8 @@ async function notifyGmgnTabs(message) {
   );
 }
 
-chrome.action.onClicked.addListener((tab) => {
-  showPanel(tab);
+chrome.action.onClicked.addListener(() => {
+  chrome.runtime.openOptionsPage();
 });
 
 chrome.commands.onCommand.addListener(async (command) => {
@@ -107,6 +95,12 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
         const snap = await getPortfolioSnapshot(key);
         const position = key ? await getPosition(key) : null;
         sendResponse({ ok: true, ...snap, position });
+        return;
+      }
+      if (msg?.type === MSG.GET_DAILY_PNL) {
+        await ensureDailyPnl();
+        const days = await getAllDailyPnl();
+        sendResponse({ ok: true, days });
         return;
       }
       if (msg?.type === MSG.BUY) {

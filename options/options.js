@@ -47,20 +47,16 @@ function fmtShort(n) {
   return `${n > 0 ? "+" : n < 0 ? "-" : ""}${body}`;
 }
 
-function buildDayMap(trades) {
+function buildDayMap(days) {
   /** @type {Map<string, {pnl:number, sells:number, buys:number}>} */
   const map = new Map();
-  for (const t of trades || []) {
-    if (!t?.ts) continue;
-    const key = dayKey(t.ts);
-    const row = map.get(key) || { pnl: 0, sells: 0, buys: 0 };
-    if (t.side === "sell") {
-      row.pnl += Number(t.realizedPnlUsd) || 0;
-      row.sells += 1;
-    } else if (t.side === "buy") {
-      row.buys += 1;
-    }
-    map.set(key, row);
+  for (const d of days || []) {
+    if (!d?.id) continue;
+    map.set(String(d.id), {
+      pnl: Number(d.pnl) || 0,
+      sells: Number(d.sells) || 0,
+      buys: Number(d.buys) || 0,
+    });
   }
   return map;
 }
@@ -196,7 +192,7 @@ function showDayDetail(key) {
 }
 
 async function load() {
-  const snap = await api("GET_SNAPSHOT");
+  const [snap, daily] = await Promise.all([api("GET_SNAPSHOT"), api("GET_DAILY_PNL")]);
   if (!snap?.ok) {
     msg(snap?.error || "加载失败", true);
     return;
@@ -206,7 +202,7 @@ async function load() {
   $("initUsd").value = s.initialUsd ?? 500;
   $("setUsd").value = bal.usd ?? 0;
   $("auto").checked = s.autoPopup !== false;
-  dayMap = buildDayMap(snap.trades || []);
+  dayMap = buildDayMap(daily?.ok ? daily.days || [] : []);
   renderCalendar();
   msg("");
 }
