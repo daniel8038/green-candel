@@ -622,9 +622,12 @@
     try {
       await waitFreshQuote();
       const cfg = sellCfg();
+      const held = Number(state.position.amount);
+      // 100% 直接用持仓量，避免 (amount*100)/100 浮点略超触发持仓不足
+      const tokenAmount = pct >= 100 ? held : (held * pct) / 100;
       const res = await api("SELL", {
         params: orderParams({
-          tokenAmount: (state.position.amount * pct) / 100,
+          tokenAmount,
           gas: cfg.gas,
           bribe: cfg.bribe,
           quotedAt: state.quote.quotedAt,
