@@ -3,19 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>绿蜡烛 GMGN模拟交易 · 配置</title>
+    <title>绿蜡烛 · 配置</title>
     <link rel="icon" type="image/png" href="../icons/icon32.png" />
     <style>
       :root {
         color-scheme: dark;
-        --bg: #10141a;
-        --card: #171d26;
-        --line: #2f3b4a;
-        --text: #f5f7fb;
-        --muted: #9aa6b5;
+        --bg: #0c1016;
+        --panel: #141a22;
+        --ink: #0a0e13;
+        --line: #263141;
+        --text: #eef2f7;
+        --muted: #8b98a8;
         --green: #3dd68c;
-        --blue: #3b82f6;
-        --danger: #ff8b92;
+        --red: #ff5d67;
+        --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --sans: "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Segoe UI", sans-serif;
       }
       * {
         box-sizing: border-box;
@@ -23,105 +25,391 @@
       body {
         margin: 0;
         min-height: 100vh;
-        background: radial-gradient(1200px 600px at 10% -10%, #1a2736, var(--bg));
         color: var(--text);
-        font: 14px/1.45 "Segoe UI", "PingFang SC", sans-serif;
+        font: 14px/1.45 var(--sans);
+        background: radial-gradient(900px 420px at 50% -8%, #1a2736, var(--bg));
       }
       main {
-        width: min(420px, calc(100% - 32px));
-        margin: 40px auto;
-        background: var(--card);
+        width: min(880px, calc(100% - 28px));
+        margin: 28px auto 48px;
+        background: var(--panel);
         border: 1px solid var(--line);
         border-radius: 14px;
-        padding: 20px;
+        padding: 18px;
       }
-      h1 {
-        margin: 0 0 16px;
-        font-size: 18px;
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .brand img {
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+      }
+      .brand h1 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .brand h1 span {
         color: var(--green);
       }
-      label {
+
+      .layout {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 0;
+        align-items: start;
+      }
+      .block-title {
+        margin: 0 0 12px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .side {
+        padding-right: 18px;
+        border-right: 1px solid var(--line);
+      }
+      .main-cal {
+        padding-left: 18px;
+        min-width: 0;
+      }
+
+      .fields {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      label.field {
         display: flex;
         flex-direction: column;
         gap: 6px;
-        margin-bottom: 12px;
         color: var(--muted);
-        font-size: 12px;
+        font-size: 11px;
       }
       input[type="number"] {
         width: 100%;
-        background: #0e1319;
+        background: var(--ink);
         border: 1px solid var(--line);
         color: var(--text);
         border-radius: 8px;
         padding: 10px;
-        font: inherit;
+        font: 600 13px/1.2 var(--mono);
+        outline: none;
       }
-      .row {
+      input[type="number"]:focus {
+        border-color: #3f5a45;
+      }
+      .check {
         display: flex;
         align-items: center;
         gap: 8px;
-        margin: 8px 0 16px;
+        margin-top: 10px;
         color: var(--muted);
-        font-size: 13px;
+        font-size: 12px;
+        cursor: pointer;
+        user-select: none;
       }
-      .btns {
+      .check input {
+        accent-color: var(--green);
+      }
+
+      .actions {
         display: grid;
         grid-template-columns: 1fr 1fr;
         gap: 8px;
+        margin-top: 12px;
       }
       button {
         border: 0;
         border-radius: 8px;
-        padding: 10px;
+        padding: 10px 8px;
         cursor: pointer;
-        font-weight: 700;
-        background: var(--blue);
-        color: #fff;
-      }
-      button.alt {
-        background: #1c2633;
+        font: 650 12px/1 var(--sans);
         color: var(--text);
+      }
+      button.ghost {
+        background: var(--ink);
         border: 1px solid var(--line);
       }
       button.danger {
-        grid-column: 1 / -1;
         background: transparent;
-        color: var(--danger);
-        border: 1px solid rgba(255, 93, 103, 0.45);
+        color: var(--red);
+        border: 1px solid rgba(255, 93, 103, 0.35);
       }
       .msg {
-        margin-top: 12px;
-        min-height: 1.2em;
+        margin-top: 10px;
+        min-height: 1.1em;
         font-size: 12px;
         color: var(--green);
       }
       .msg.bad {
-        color: var(--danger);
+        color: var(--red);
+      }
+
+      .cal-nav {
+        display: grid;
+        grid-template-columns: 36px 1fr 36px;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .cal-nav button {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        background: var(--ink);
+        border: 1px solid var(--line);
+        font-size: 18px;
+        line-height: 1;
+      }
+      .cal-nav button:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+      .cal-title {
+        text-align: center;
+        font-size: 14px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .cal-week,
+      .cal-grid {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 4px;
+      }
+      .cal-week {
+        margin-bottom: 4px;
+      }
+      .cal-week span {
+        text-align: center;
+        font-size: 11px;
+        color: var(--muted);
+        padding: 2px 0;
+      }
+
+      .cal-day {
+        height: 56px;
+        width: 100%;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        background: var(--ink);
+        color: inherit;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        font: inherit;
+        cursor: pointer;
+      }
+      .cal-day:hover:not(.empty) {
+        border-color: #3a4a5c;
+      }
+      .cal-day.empty {
+        background: transparent;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .cal-day .d {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--muted);
+        line-height: 1;
+      }
+      .cal-day .p {
+        height: 12px;
+        font: 600 10px/12px var(--mono);
+        letter-spacing: -0.02em;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        opacity: 0;
+      }
+      .cal-day.has .p {
+        opacity: 1;
+      }
+      .cal-day.today {
+        border-color: #3b82f6;
+      }
+      .cal-day.on {
+        border-color: var(--green);
+      }
+      .cal-day.up .p {
+        color: var(--green);
+      }
+      .cal-day.down .p {
+        color: var(--red);
+      }
+      .cal-day.flat .p {
+        color: var(--muted);
+      }
+      .cal-day.up.l1 {
+        background: rgba(61, 214, 140, 0.1);
+      }
+      .cal-day.up.l2 {
+        background: rgba(61, 214, 140, 0.2);
+      }
+      .cal-day.up.l3 {
+        background: rgba(61, 214, 140, 0.3);
+      }
+      .cal-day.down.l1 {
+        background: rgba(255, 93, 103, 0.1);
+      }
+      .cal-day.down.l2 {
+        background: rgba(255, 93, 103, 0.2);
+      }
+      .cal-day.down.l3 {
+        background: rgba(255, 93, 103, 0.3);
+      }
+
+      .cal-stats {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 1fr;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .cal-stat {
+        background: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 8px;
+        text-align: center;
+      }
+      .cal-stat .k {
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .cal-stat .v {
+        font: 600 13px/1.2 var(--mono);
+      }
+      .cal-stat .v.up {
+        color: var(--green);
+      }
+      .cal-stat .v.down {
+        color: var(--red);
+      }
+
+      .cal-detail {
+        margin-top: 8px;
+        min-height: 18px;
+        font-size: 12px;
+        color: var(--muted);
+        text-align: center;
+      }
+      .cal-detail strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .cal-detail .mono {
+        font-family: var(--mono);
+        font-weight: 600;
+      }
+      .cal-detail .up {
+        color: var(--green);
+      }
+      .cal-detail .down {
+        color: var(--red);
+      }
+      .cal-foot {
+        margin: 8px 0 0;
+        font-size: 11px;
+        color: #667384;
+        text-align: center;
       }
       .hint {
-        margin-top: 16px;
-        color: var(--muted);
-        font-size: 12px;
+        margin: 14px 0 0;
+        text-align: center;
+        color: #667384;
+        font-size: 11px;
+      }
+
+      @media (max-width: 720px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .side {
+          padding-right: 0;
+          padding-bottom: 16px;
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        .main-cal {
+          padding-left: 0;
+          padding-top: 16px;
+        }
+        .fields {
+          grid-template-columns: 1fr 1fr;
+        }
+        .actions {
+          grid-template-columns: 1fr 1fr 1fr 1fr;
+        }
       }
     </style>
   </head>
   <body>
     <main>
-      <h1>练习资金（U 本位）</h1>
-      <label>重置后的 USD <input id="initUsd" type="number" step="any" min="0" /></label>
-      <label>当前 USD 余额 <input id="setUsd" type="number" step="any" min="0" /></label>
-      <label class="row"><input id="auto" type="checkbox" /> 进入代币页自动展开</label>
-      <div class="btns">
-        <button class="alt" id="exp" type="button">导出</button>
-        <button class="alt" id="imp" type="button">导入</button>
-        <button id="save" type="button">保存</button>
-        <button class="alt" id="reload" type="button">刷新</button>
-        <button class="danger" id="reset" type="button">重置账户</button>
+      <header class="brand">
+        <img src="../icons/icon48.png" alt="" />
+        <h1><span>绿蜡烛</span> 配置</h1>
+      </header>
+
+      <div class="layout">
+        <section class="side" aria-label="练习资金">
+          <h2 class="block-title">练习资金</h2>
+          <div class="fields">
+            <label class="field">重置后的 USD <input id="initUsd" type="number" step="any" min="0" /></label>
+            <label class="field">当前 USD 余额 <input id="setUsd" type="number" step="any" min="0" /></label>
+          </div>
+          <label class="check"><input id="auto" type="checkbox" /> 进入代币页自动展开</label>
+          <div class="actions">
+            <button class="danger" id="reset" type="button">重置</button>
+            <button class="ghost" id="reload" type="button">刷新</button>
+            <button class="ghost" id="exp" type="button">导出</button>
+            <button class="ghost" id="imp" type="button">导入</button>
+          </div>
+          <input id="file" type="file" accept="application/json,.json" hidden />
+          <div class="msg" id="msg"></div>
+        </section>
+
+        <section class="main-cal" aria-label="盈亏日历">
+          <h2 class="block-title">盈亏日历</h2>
+          <div class="cal-nav">
+            <button type="button" id="calPrev" aria-label="上一月">‹</button>
+            <div class="cal-title" id="calTitle">—</div>
+            <button type="button" id="calNext" aria-label="下一月">›</button>
+          </div>
+          <div class="cal-week">
+            <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+          <div class="cal-stats">
+            <div class="cal-stat">
+              <div class="k">本月已实现</div>
+              <div class="v" id="calMonthPnl">—</div>
+            </div>
+            <div class="cal-stat">
+              <div class="k">盈利日</div>
+              <div class="v up" id="calWinDays">0</div>
+            </div>
+            <div class="cal-stat">
+              <div class="k">亏损日</div>
+              <div class="v down" id="calLoseDays">0</div>
+            </div>
+          </div>
+          <div class="cal-detail" id="calDetail">点选日期查看当日明细</div>
+          <p class="cal-foot">按卖出已实现盈亏；仅当前阶段，重置后清空</p>
+        </section>
       </div>
-      <input id="file" type="file" accept="application/json,.json" hidden />
-      <div class="msg" id="msg"></div>
-      <p class="hint">SOL / BSC 共用同一 USD 余额。右键扩展图标 →「选项」打开本页。</p>
+
+      <p class="hint">SOL / BSC 共用同一 USD 余额</p>
     </main>
     <script type="module" src="options.js"></script>
   </body>
